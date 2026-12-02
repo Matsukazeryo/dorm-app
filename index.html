@@ -8,6 +8,13 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>荷物管理アプリ</title>
+    <style>
+      .header-area h1 { position:relative; }
+      .header-area h1.has-shofu-link { padding-inline:42px; }
+      #shofu-form-link { position:absolute; right:0; top:0; width:36px; height:36px; display:flex; align-items:center; justify-content:center; color:inherit; text-decoration:none; font:600 19px/1 sans-serif; }
+      #shofu-form-link span { width:28px; height:28px; border:1px solid currentColor; border-radius:50%; display:grid; place-items:center; }
+      #shofu-form-link[hidden], #shofu-form-option[hidden] { display:none; }
+    </style>
     <!-- ===== アプリアイコン設定 ===== -->
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=20260723">
     <link rel="apple-touch-icon-precomposed" sizes="180x180" href="/icons/icon-180.png?v=20260723">
@@ -4538,7 +4545,7 @@
 
 <div class="container">
     <div class="header-area">
-        <h1>荷物管理アプリ</h1>
+        <h1>荷物管理アプリ<a id="shofu-form-link" hidden href="https://forms.gle/zatBiV8q3ZS6vv2c6" target="_blank" rel="noopener noreferrer" aria-label="松風寮のフォームを開く（別タブ）"><span aria-hidden="true">￥</span></a></h1>
         <div class="header-buttons">
             <button id="log-view-btn" class="header-btn" style="background:#8e44ad;">全体履歴</button>
             <button id="admin-message-btn" class="header-btn" style="background:#2c7fb8;">メッセージ</button>
@@ -5317,6 +5324,9 @@
         </div>
       </section>
 
+      <section id="shofu-form-option" class="self-settings-section" hidden>
+        <label><input id="shofu-form-toggle" type="checkbox"> タイトル横に「￥」フォームボタンを表示</label>
+      </section>
   <div id="notification-settings-card" class="notification-settings-card">
     <div class="notification-settings-head">
       <div>
@@ -5799,6 +5809,27 @@
       return String(id || '').trim();
     }
 
+    function syncShofuForm(id, dorm){
+      var link = document.getElementById('shofu-form-link');
+      var option = document.getElementById('shofu-form-option');
+      var toggle = document.getElementById('shofu-form-toggle');
+      var eligible = !!id && dorm === 'shofu';
+      var enabled = true;
+      if (eligible) {
+        try { enabled = localStorage.getItem('shofuForm:' + id) !== '0'; } catch (_) {}
+      }
+      toggle.dataset.residentId = eligible ? id : '';
+      toggle.checked = enabled;
+      option.hidden = !eligible;
+      link.hidden = !eligible || !enabled || !document.body.classList.contains('sohmu-off');
+      link.parentNode.classList.toggle('has-shofu-link', !link.hidden);
+    }
+    document.getElementById('shofu-form-toggle').addEventListener('change', function(){
+      var id = getStoredResidentId();
+      if (!id || this.dataset.residentId !== id) return;
+      try { localStorage.setItem('shofuForm:' + id, this.checked ? '1' : '0'); } catch (_) {}
+      syncShofuForm(id, 'shofu');
+    });
     function setStoredResidentId(id){
       const next = String(id || '').trim();
       try { localStorage.setItem('myResidentId', next); } catch(_) {}
@@ -10542,6 +10573,7 @@ window.addEventListener('load', function(){
   }
 
   function renderSummary(resolved){
+    syncShofuForm(getStoredResidentId(), resolved && resolved.dorm);
     summaryEl.innerHTML = '';
     if (!resolved || !resolved.data) {
       summaryEl.textContent = '自分の寮生情報が見つかりません。';
@@ -18803,6 +18835,7 @@ if(elements.changePasswordForm){
 	            const sourceResidents = sohmuOn
 	              ? allResidents
 	              : allResidents.filter(r => r.id === myId);
+	            syncShofuForm(myId, !sohmuOn && sourceResidents[0] && sourceResidents[0].dorm);
 	            const currentSortOrder = normalizeResidentSortOrder(window.__residentSortOrderState || getResidentSortOrder());
 		            const baseList = sortResidentsByPreference(sourceResidents, { pinResidentId: sohmuOn ? '' : myId, sortOrder: currentSortOrder });
 		            const preparedSearchTerms = normalizeSearchTerms(searchTerm);
